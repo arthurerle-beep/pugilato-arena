@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pugilato a mani nude · Multigiocatore</title>
+<meta name="claude:search" content="Arena online per incontri di pugilato a mani nude, un minigioco per D&D 5e. Fino a dieci persone entrano nella stessa arena: due combattenti, un medico e un allenatore per angolo, gli altri guardano. Ogni giocatore tira il proprio D20, che rotola sul tavolo; gli esiti esplodono a schermo e i danni volano sulla barra della vita. Grafica pixel art retro in una fiera medievale, con festoni colorati, tende e pubblico in costume.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a1c14;--wood:#6b4426;--wood2:#4a2d17;--paper:#efe0bd;--paper2:#d8c294;--ink:#2a1a10;--red:#c8302c;--red2:#7d1a17;--blue:#2c5fc4;--blue2:#173a7c;--gold:#e8b830;--green:#3f9e4a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--paper);font:22px/1.15 VT323,ui-monospace,monospace;overflow-x:clip;
+ background-image:repeating-linear-gradient(0deg,#2f2018 0 22px,#25180f 22px 24px),repeating-linear-gradient(90deg,transparent 0 46px,#1c120b 46px 48px);background-blend-mode:multiply}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 16px;background:linear-gradient(#4a2d17,#3a2312);border-bottom:6px double var(--gold)}
+header h1{margin:0;font:700 clamp(28px,5vw,46px)/1 "Pixelify Sans",monospace;color:var(--paper);text-shadow:3px 3px 0 #000}
+header h1 b{color:var(--gold);font-weight:400}
+#hud{font:400 10px/1.7 "Press Start 2P",monospace;color:var(--gold);text-align:end}
+main{max-width:1240px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 330px}}
+.box{background:var(--paper);color:var(--ink);border:4px solid var(--wood2);outline:3px solid var(--wood);outline-offset:-10px;box-shadow:inset 0 0 30px rgba(120,80,30,.35),6px 6px 0 rgba(0,0,0,.5);padding:18px 18px 16px;position:relative;
+ background-image:radial-gradient(circle at 6px 6px,var(--gold) 3px,#7a5310 4px,transparent 5px),radial-gradient(circle at calc(100% - 6px) 6px,var(--gold) 3px,#7a5310 4px,transparent 5px),radial-gradient(circle at 6px calc(100% - 6px),var(--gold) 3px,#7a5310 4px,transparent 5px),radial-gradient(circle at calc(100% - 6px) calc(100% - 6px),var(--gold) 3px,#7a5310 4px,transparent 5px)}
+.box h2{font:700 23px/1.1 "Pixelify Sans",monospace;margin:0 0 8px;color:var(--red2)}
+#arena{position:relative;border:6px solid var(--wood2);outline:3px solid var(--gold);outline-offset:-9px;overflow:hidden;aspect-ratio:16/10;min-height:360px;max-height:620px;width:100%;box-shadow:6px 6px 0 rgba(0,0,0,.5);background:#8fc6e8}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+#scene .p{animation:cheer 1.2s steps(2) infinite}
+#arena.roar #scene .p{animation-duration:.3s}
+@keyframes cheer{50%{transform:translateY(-1.5px)}}
+#scene .flag{animation:wave 1s steps(2) infinite;transform-box:fill-box}
+@keyframes wave{50%{transform:skewY(8deg)}}
+.hpbox{position:absolute;top:8px;width:min(44%,290px);background:var(--paper);color:var(--ink);border:4px solid var(--wood2);padding:6px 8px 8px;z-index:3;box-shadow:4px 4px 0 rgba(0,0,0,.45)}
+.hpbox.l{left:8px}.hpbox.r{right:8px}
+.hpbox .nm{display:flex;justify-content:space-between;gap:6px;overflow:hidden;white-space:nowrap;font:700 19px/1.1 "Pixelify Sans",monospace}
+.hpbox .nm span:first-child{overflow:hidden;text-overflow:ellipsis}
+.bar{height:14px;border:3px solid var(--ink);background:#3a2a22;margin:5px 0 2px;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--green);transition:width .6s steps(10)}
+.bar i.mid{background:var(--gold)}.bar i.low{background:var(--red)}
+.hpbox .st{font-size:19px;display:flex;flex-wrap:wrap;gap:2px 10px;line-height:1}
+.tag{display:inline-block;font:400 7px/1 "Press Start 2P",monospace;padding:3px 4px;border:2px solid var(--ink);background:var(--gold);margin:3px 3px 0 0}
+.tag.b{background:#a9cff0}.tag.g{background:#a8e0a0}
+.fighter{position:absolute;bottom:7%;width:min(28%,200px);z-index:2}
+.fighter.l{left:17%}.fighter.r{right:17%}
+.fighter svg{width:100%;height:auto;display:block;animation:bob 1s steps(2) infinite}
+.fighter.r svg{transform:scaleX(-1)}
+.fighter.down svg{animation:none;transform:rotate(-90deg) translateX(-30%)}
+.fighter.r.down svg{transform:scaleX(-1) rotate(-90deg) translateX(-30%)}
+.fighter.hit svg{animation:shake .4s steps(4)}
+.fighter .lbl{text-align:center;font:400 8px/1.3 "Press Start 2P",monospace;color:#fff;text-shadow:2px 2px 0 #000;margin-top:4px}
+.empty-f{opacity:.3;filter:grayscale(1)}
+@keyframes bob{50%{translate:0 -4px}}
+@keyframes shake{25%{translate:-10px 0}75%{translate:10px 0}}
+#banner{position:absolute;left:50%;top:36%;translate:-50% -50%;z-index:4;font:700 clamp(22px,4vw,38px)/1.1 "Pixelify Sans",monospace;color:var(--gold);text-shadow:3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000;text-align:center;width:90%;pointer-events:none}
+#fxl{position:absolute;inset:0;z-index:6;pointer-events:none}
+.boom{position:absolute;left:50%;top:44%;translate:-50% -50%;width:96%;text-align:center;font:700 clamp(44px,10vw,112px)/.95 "Pixelify Sans",monospace;color:var(--gold);
+ -webkit-text-stroke:3px #000;text-shadow:5px 5px 0 #000;animation:boom 3.6s cubic-bezier(.15,1.6,.4,1) forwards}
+.boom.red{color:#ff3b30}.boom.blue{color:#7fc2ff}.boom small{display:block;font-size:.36em;color:#fff;-webkit-text-stroke:2px #000}
+@keyframes boom{0%{scale:.04;opacity:0;rotate:-8deg;animation-timing-function:cubic-bezier(.15,1.6,.4,1)}7%{scale:1.35;opacity:1;rotate:3deg}11%{scale:1;rotate:0deg}93%{scale:1;opacity:1}100%{scale:1.15;opacity:0}}
+.dmgn{position:absolute;left:50%;top:48%;font:400 clamp(60px,12vw,130px)/1 "Press Start 2P",monospace;color:#ff3b30;-webkit-text-stroke:3px #000;text-shadow:6px 6px 0 #000;white-space:nowrap;will-change:transform;transform:translate(-50%,-50%)}
+.dmgn.heal{color:#6be36b}
+#cmd{min-height:160px}
+#cmd p{margin:0 0 10px}
+.who{font:700 21px/1.2 "Pixelify Sans",monospace;margin-bottom:6px!important}
+.c1{color:var(--red)}.c2{color:var(--blue)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:400 11px/1.3 "Press Start 2P",monospace;color:var(--ink);background:#f6e9c8;border:4px solid var(--wood2);box-shadow:inset -4px -4px 0 var(--paper2),inset 4px 4px 0 #fff8e4;padding:12px 14px;min-height:44px;cursor:pointer}
+button:hover{background:#fff3d6}
+button:active{box-shadow:inset 4px 4px 0 var(--paper2)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.go{background:var(--gold);box-shadow:inset -4px -4px 0 #a97f14,inset 4px 4px 0 #ffe48a}
+button.red{background:var(--red);color:#fff;box-shadow:inset -4px -4px 0 var(--red2)}button.blue{background:var(--blue);color:#fff;box-shadow:inset -4px -4px 0 var(--blue2)}
+button.small{font-size:9px;padding:8px 10px;min-height:36px}
+button.move{flex:1 1 150px;font-size:13px;padding:16px 10px;text-align:center}
+button.move small{display:block;font:19px/1 VT323,monospace;margin-top:6px}
+button.roll{font-size:15px;padding:14px 22px;display:inline-flex;gap:12px;align-items:center}
+button.roll svg{width:46px;height:46px}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 14px;margin:10px 0}
+label{display:grid;gap:4px;font-size:19px;line-height:1.05}
+label.chk{display:flex;gap:8px;align-items:center}
+input,select{font:20px VT323,monospace;color:var(--ink);background:#fffaf0;border:3px solid var(--wood2);padding:6px 8px;min-height:40px;width:100%}
+input[type=checkbox]{width:24px;height:24px;min-height:0;accent-color:var(--red)}
+.note{font-size:18px;color:#6a553f}
+hr{border:0;height:8px;margin:12px 0;background:radial-gradient(circle,var(--wood) 2px,transparent 3px) 0 50%/14px 8px repeat-x}
+aside{display:grid;gap:16px;align-content:start}
+.seat{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:2px dotted #b39a6e}
+.seat:last-child{border:0}
+.seat .r{font:400 7px/1.5 "Press Start 2P",monospace}
+.seat .n{font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#log{max-height:340px;overflow:auto;font-size:19px;line-height:1.15}
+#log div{padding:3px 0;border-bottom:1px dotted #c3a979}
+#log div:first-child{background:#fff3c4}
+#dice{position:fixed;inset:0;background:rgba(15,8,4,.6);display:none;place-items:center;z-index:50;padding:16px}
+#dice.on{display:grid}
+#dcard{width:min(460px,100%);text-align:center}
+#dcard .rlab,.rlab{font:700 clamp(26px,5vw,38px)/1.1 "Pixelify Sans",monospace;margin:0 0 4px;color:var(--ink)}
+.rwho{font:400 9px/1.4 "Press Start 2P",monospace;margin:0 0 8px;opacity:.85}
+#dcard .lab{font:700 20px/1.2 "Pixelify Sans",monospace;margin-bottom:4px}
+.tray{position:relative;height:210px;margin:8px 0;border:5px solid var(--wood2);overflow:hidden;background:linear-gradient(#24532d,#2f6b3a 78%,#5a3a1e 78%,#4a2d17);box-shadow:inset 0 0 0 4px #1d4424,inset 0 14px 24px rgba(0,0,0,.45)}
+.tray::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);background-size:6px 6px;pointer-events:none}
+.pd{position:absolute;left:0;top:0;width:84px;height:84px;transform-origin:50% 50%;will-change:transform;z-index:2}
+.pd svg{width:100%;height:100%;display:block}
+.psh{position:absolute;left:0;top:0;height:10px;background:rgba(0,0,0,.5);border-radius:50%;z-index:1}
+#dcard .tot{font:400 16px/1.6 "Press Start 2P",monospace}
+#dcard .txt{font-size:22px;margin:8px 0}
+#dcard .hint{font-size:16px;color:#7a654c;margin-top:4px}
+#toast{position:fixed;left:50%;bottom:16px;translate:-50% 0;background:var(--ink);color:var(--paper);border:3px solid var(--gold);padding:8px 14px;z-index:60;display:none;max-width:90vw}
+#full{position:fixed;inset:0;background:var(--bg);display:none;place-items:center;z-index:70;text-align:center;padding:20px}
+.big{font:700 34px/1.1 "Pixelify Sans",monospace}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pugilato <b>a mani nude</b></h1>
+  <div id="hud">CARICAMENTO…</div>
+</header>
+<main>
+  <section style="display:grid;gap:16px;align-content:start">
+    <div id="arena" aria-label="Arena della fiera">
+      <svg id="scene" viewBox="0 0 320 200" preserveAspectRatio="xMidYMax slice" shape-rendering="crispEdges" aria-hidden="true"></svg>
+      <div class="hpbox l" id="hp1"></div><div class="hpbox r" id="hp2"></div>
+      <div class="fighter l" id="fx1"></div><div class="fighter r" id="fx2"></div>
+      <div id="banner"></div>
+      <div id="fxl"></div>
+    </div>
+    <div class="box" id="cmd"><p>Collegamento all'arena…</p></div>
+  </section>
+  <aside>
+    <div class="box">
+      <h2>Chi sei</h2>
+      <label>Il tuo nome<input id="myname" maxlength="24" autocomplete="nickname" placeholder="es. Arthorius"></label>
+      <h2 style="margin-top:14px">Posti</h2>
+      <div id="seats"></div>
+      <p class="note" id="aud" style="margin:8px 0 0"></p>
+    </div>
+    <div class="box"><h2>Cronaca</h2><div id="log"></div></div>
+    <div class="box" id="adm"></div>
+  </aside>
+</main>
+<div id="dice" role="dialog" aria-label="Tiro dei dadi"><div class="box" id="dcard"></div></div>
+<div id="toast" role="status"></div>
+<div id="full"><div><p class="big">Arena piena</p><p>Ci sono già 10 persone nell'arena. Riprova più tardi.</p></div></div>
+
+<script src="shim.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const other=k=>k==='f1'?'f2':'f1';
+const sgn=n=>(n>=0?'+':'')+n;
+const R=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n+1};
+const rid=()=>Math.random().toString(36).slice(2,10);
+const num=(v,d=0)=>{const n=parseInt(v,10);return Number.isFinite(n)?n:d};
+const MV={jab:'JAB',guardia:'GUARDIA',finta:'FINTA'};
+const SEATS=[['f1','Combattente rosso'],['f2','Combattente blu'],['m1','Medico rosso'],['m2','Medico blu'],['c1','Allenatore rosso'],['c2','Allenatore blu']];
+const corner=s=>s.endsWith('1')?'f1':'f2';
+const STATS={car:'Carisma (Intimidire)',sag:'Saggezza (Intuizione)',for:'Forza (corpo a corpo)',des:'Destrezza (Atletica)'};
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let canWrite=null,db=null,user=null,room=null,uid=null,S=null,exists=false,seats={},sheets=[],presets=[],votes={},peers=[],joinT=Date.now();
+let seenRoll=undefined,cmdKey='',busy=false,editSheet=false,demo=null,realSeats={},realS=null,realExists=false,botT=null,hpView={},poseView=null;
+
+/* ---------- pixel art ---------- */
+const POSES={"idle":["......kkkk............",".....khhhhk...........",".....khhhhhk..........",".....ksskskk..........",".....kssssk...........","......kssk............","....kksssskkk.kkk.....","...kssssskgggkgggk....","...kssssskgggkgggk....","...ksssssskgkkkgk.....","...kssssssskssk.......","....ksssssssk.........",".....kttttttk.........",".....kttwwttk.........",".....kttkkttk.........",".....kssk.kssk........",".....kssk..kssk.......","....kkkk...kkkk......."],"jab":["......kkkk............",".....khhhhk...........",".....khhhhhk..........",".....ksskskk....kkkkk.",".....kssssskkkkkkgggk.","...ksssssssssssskgggk.","...ksssssssssssskgggk.","...ksssssskkkkkkkkkkk.","...ksssssskgggk.......","...ksssssskgggk.......","...kssssssskkk........","....ksssssssk.........",".....kttttttk.........",".....kttwwttk.........",".....kttkkttk.........",".....kssk.kssk........",".....kssk..kssk.......","....kkkk...kkkk......."],"guardia":["......kkkk............",".....khhhhkkkk........",".....khhhhkgggk.......",".....ksskkgggggk......",".....ksssskgggk.......","......kssskgggk.......","....kksssskgggggk.....","...kssssssskgggk......","...ksssssssskkk.......","...kssssssssk.........","...kssssssssk.........","....kssssssk..........",".....kttttttk.........",".....kttwwttk.........",".....kttkkttk.........","....kssk..kssk........","...kssk....kssk.......","..kkkk.....kkkk......."],"finta":["......................","......................","........kkkk..........",".......khhhhk.........",".......khhhhhk.kkk....",".......ksskskkkgggk...","......kkssssk.kgggk...",".....ksskssk...kkk....","....ksssssssskkk......","...kssssssssssskkkk...","...kssssssssssskgggk..","....ksssssssssskgggk..",".....kttttttk...kkkk..",".....kttwwttk.........",".....kttkkttk.........","....kssk...kssk.......","...kssk.....kssk......","..kkkk.......kkkk....."]};
+function sprite(team,pose='idle'){
+  const col={k:'#1a100a',s:'#e2a77c',h:team==='f1'?'#3a2418':'#7a4a1c',w:'#fff',g:team==='f1'?'#c8302c':'#2c5fc4',t:team==='f1'?'#7d1a17':'#173a7c'};
+  let r='';(POSES[pose]||POSES.idle).forEach((row,y)=>[...row.padEnd(22,'.').slice(0,22)].forEach((c,x)=>{if(c!=='.')r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${col[c]}"/>`}));
+  return `<svg viewBox="0 0 22 18" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+/* medieval fair scene, seeded so everyone sees the same crowd */
+function scene(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pk=a=>a[Math.floor(rnd()*a.length)];
+  const rc=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  let s='';
+  ['#7cc0ea','#8cc9ec','#9dd2ef','#b0dcf2','#c6e6f5'].forEach((c,i)=>s+=rc(0,i*14,320,14,c));
+  for(const[x,y]of[[30,10],[150,18],[250,8]])s+=rc(x,y,26,5,'#fff')+rc(x+5,y-3,14,3,'#fff');
+  s+=rc(118,38,84,40,'#9aa6b4')+rc(110,30,16,48,'#8a96a4')+rc(194,30,16,48,'#8a96a4')+rc(150,22,20,56,'#8a96a4');
+  for(let x=118;x<202;x+=8)s+=rc(x,34,4,4,'#9aa6b4');for(const x of[110,118,194,202])s+=rc(x,26,4,4,'#8a96a4');
+  s+=rc(156,8,2,14,'#5a3a1a')+`<polygon class="flag" points="158,8 170,11 158,14" fill="#c8302c"/>`;
+  s+=rc(0,70,320,30,'#5f9a43')+rc(0,66,90,6,'#6aa84c')+rc(230,64,90,8,'#6aa84c');
+  const tent=(x,w,a,b)=>{const h=w*.8;let t=`<polygon points="${x},78 ${x+w/2},${78-h} ${x+w},78" fill="${a}"/>`;for(let i=1;i<6;i+=2)t+=`<polygon points="${x+w/2},${78-h} ${x+w*i/6},78 ${x+w*(i+1)/6},78" fill="${b}"/>`;return t+rc(x+w/2-1,78-h-8,1,8,'#3a2a1a')+`<polygon class="flag" points="${x+w/2},${78-h-8} ${x+w/2+7},${78-h-6} ${x+w/2},${78-h-4}" fill="${b}"/>`};
+  s+=tent(4,40,'#e8d9b0','#c8302c')+tent(48,30,'#f2c230','#2c5fc4')+tent(232,34,'#e8d9b0','#3f9e4a')+tent(274,44,'#f2c230','#7d1a17');
+  s+=rc(0,78,320,52,'#6b4426');for(let y=84;y<130;y+=12)s+=rc(0,y,320,2,'#4a2d17');
+  const skins=['#f1c6a0','#e2a77c','#c68a5e','#8d5a3b','#f5d4b5'],cloth=['#c8302c','#2c5fc4','#3f9e4a','#e8b830','#8a3fa0','#d86a2a','#7a5a3a','#e8e0d0','#2f8a8a'];
+  let d=0;
+  for(const[row,y]of[[0,90],[1,102],[2,114]]){for(let x=-2+row*3;x<320;x+=9+Math.floor(rnd()*3)){
+    const sk=pk(skins),cl=pk(cloth),hat=rnd(),arm=rnd()<.25;let p='';
+    p+=rc(x+1,y-3,5,7,cl)+rc(x+2,y-7,3,4,sk);
+    if(hat<.3)p+=rc(x+1,y-8,5,2,pk(cloth))+rc(x+2,y-9,3,1,pk(cloth));
+    else if(hat<.55)p+=rc(x+1,y-8,5,1,'#5a3a1a')+rc(x+1,y-7,1,3,'#5a3a1a')+rc(x+5,y-7,1,3,'#5a3a1a');
+    else if(hat<.7)p+=rc(x+2,y-9,3,2,cl)+rc(x+1,y-7,1,4,cl)+rc(x+5,y-7,1,4,cl);
+    else if(hat<.8)p+=rc(x+3,y-12,1,4,pk(cloth))+rc(x+2,y-8,3,1,pk(cloth));
+    if(arm)p+=rc(x,y-9,1,6,sk)+(rnd()<.4?rc(x-1,y-13,5,3,pk(cloth)):'');
+    s+=`<g class="p" style="animation-delay:-${(d++%7)*.17}s">${p}</g>`}}
+  const cols=['#c8302c','#e8b830','#2c5fc4','#3f9e4a','#8a3fa0','#fff'];
+  for(const[y0,sag,off]of[[6,16,0],[22,12,3]]){let i=off;for(let x=0;x<320;x+=10){const t=x/320,y=Math.round(y0+sag*4*t*(1-t));s+=rc(x,y,10,1,'#3a2a1a')+`<polygon points="${x+1},${y+1} ${x+9},${y+1} ${x+5},${y+9}" fill="${cols[i++%cols.length]}"/>`}}
+  for(const x of[2,316])s+=rc(x,0,3,130,'#5a3a1a');
+  s+=rc(0,128,320,72,'#c9a46a');
+  for(let i=0;i<70;i++)s+=rc(Math.floor(rnd()*320),130+Math.floor(rnd()*70),3,1,pk(['#e2c27a','#a8854e','#b8955e']));
+  s+=rc(0,124,320,4,'#4a2d17')+rc(0,118,320,3,'#7a5230');for(let x=0;x<320;x+=20)s+=rc(x,114,4,14,'#4a2d17');
+  s+=rc(5,40,12,22,'#c8302c')+`<polygon points="5,62 11,58 17,62" fill="#9dd2ef"/>`+rc(9,45,4,4,'#e8b830');
+  s+=rc(303,40,12,22,'#2c5fc4')+`<polygon points="303,62 309,58 315,62" fill="#9dd2ef"/>`+rc(307,45,4,4,'#e8b830');
+  return s;
+}
+function d20svg(n,team,face=0){
+  const f=team==='f1'?'#c8302c':team==='f2'?'#2c5fc4':'#e8b830',st='#1a100a';
+  const txt=`<text x="16" y="${face?20:19.5}" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="${String(n).length>1?7:8}" fill="#fff" stroke="${st}" stroke-width=".7" paint-order="stroke">${esc(n)}</text>`;
+  if(face===1)return `<svg viewBox="0 0 32 32" shape-rendering="crispEdges"><polygon points="16,2 30,27 2,27" fill="${f}" stroke="${st}" stroke-width="2"/><polygon points="2,27 30,27 16,31" fill="rgba(0,0,0,.35)"/>${txt}</svg>`;
+  if(face===2)return `<svg viewBox="0 0 32 32" shape-rendering="crispEdges"><polygon points="4,6 28,6 30,20 16,31 2,20" fill="${f}" stroke="${st}" stroke-width="2"/><polygon points="4,6 28,6 16,22" fill="rgba(255,255,255,.25)"/>${txt}</svg>`;
+  return `<svg viewBox="0 0 32 32" shape-rendering="crispEdges"><polygon points="16,1 30,8.5 30,23.5 16,31 2,23.5 2,8.5" fill="${f}" stroke="${st}" stroke-width="2"/><polygon points="16,7 26,22 6,22" fill="rgba(255,255,255,.28)" stroke="${st}" stroke-width="1"/>${txt}</svg>`;
+}
+
+/* ---------- helpers ---------- */
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+const myName=()=>$('myname').value.trim();
+const mySeat=()=>Object.keys(seats).find(k=>seats[k]?.uid&&seats[k].uid===uid)||null;
+const seatName=k=>seats[k]?.name||'—';
+const nm=(N,k)=>N.F?.[k]?.sheet?.nome||N.sheets?.[k]?.nome||(k==='f1'?'Rosso':'Blu');
+const modCos=s=>Math.floor((num(s.cos,10)-10)/2);
+const sb=(F,st)=>F.buffs.filter(b=>b.kind==='stat'&&b.stat===st).reduce((a,b)=>a+b.val,0);
+const drOf=F=>F.buffs.filter(b=>b.kind==='dr').reduce((a,b)=>a+b.val,0);
+function fresh(keep){return{phase:'lobby',mid:rid(),cfg:keep?.cfg||{rounds:3,ex:3},ready:{f1:false,f2:false},sheets:keep?.sheets||{f1:null,f2:null},F:null,round:0,exch:0,step:null,first:null,pending:null,req:null,cx:null,exWins:{f1:0,f2:0},roundWins:{f1:0,f2:0},totEx:{f1:0,f2:0},log:[],roll:null,result:null,rev:0}}
+
+/* ---------- writes ---------- */
+const matchRef=()=>db.doc('arena/match');
+async function save(N){
+  N.rev=(S?.rev||0)+1;N.log=N.log.slice(-60);
+  S=N;if(demo){render();return}exists=true;render();
+  try{await matchRef().set(N)}catch(e){toast('Salvataggio non riuscito: '+(e?.code||e))}
+}
+async function lobbyPatch(p){
+  const mergeIn=N=>{for(const k in p)N[k]=typeof p[k]==='object'&&p[k]&&!Array.isArray(p[k])?{...N[k],...p[k]}:p[k];return N};
+  if(demo)return save(mergeIn(clone(S)));
+  if(!exists)return save(mergeIn(fresh()));
+  try{await matchRef().update(p)}catch(e){toast('Salvataggio non riuscito: '+(e?.code||e))}
+}
+function act(fn){if(busy||!S)return;busy=true;const N=clone(S);N.roll=null;N.fx=[];try{fn(N)}finally{busy=false}if(N.fx.length)N.roll={id:rid(),items:N.fx};delete N.fx;save(N)}
+const log=(N,t)=>N.log.push(t);
+function check(adv,bonus){const a=R(20),b=adv?R(20):null;const kept=adv?Math.max(a,b):a;return{dice:adv?[a,b]:[a],kept,adv,bonus,total:kept+bonus}}
+const fxDice=(N,k,label,r,note)=>N.fx.push({k,who:nm(N,k),label,dice:r.dice,kept:r.kept,adv:!!r.adv,bonus:r.bonus,total:r.total,note:note||''});
+const fxText=(N,k,label,text)=>N.fx.push({k,who:k?nm(N,k):'',label,text});
+const fxBig=(N,text,cls='',sub='')=>N.fx.push({big:text,cls,sub});
+const fxHp=(N,k,from,to)=>{if(from!==to)N.fx.push({hp:k,from,to})};
+
+/* ---------- game engine ---------- */
+function initF(s){return{sheet:s,hp:s.pf,falls:0,buffs:[],coachAdv:false,adv:false,pred:0,lastWin:null,streak:{m:null,n:0},hd:s.hdN}}
+function startRound(N){
+  N.round++;N.exch=1;N.exWins={f1:0,f2:0};N.first=null;N.pending=null;N.req=null;N.cx=null;
+  for(const k of['f1','f2'])N.F[k].coachAdv=false;
+  log(N,`— RIPRESA ${N.round} di ${N.cfg.rounds} —`);
+  N.phase='pre';N.step=null;advancePre(N);
+}
+function advancePre(N){const o=['m1','c1','m2','c2'];let i=N.step?o.indexOf(N.step)+1:0;while(i<o.length&&!seats[o[i]])i++;if(i<o.length){N.phase='pre';N.step=o[i]}else{N.step=null;beginFace(N)}}
+function advanceCorner(N){const o=['r1','cm1','r2','cm2'];let i=N.step?o.indexOf(N.step)+1:0;
+  while(i<o.length&&((o[i].startsWith('cm')&&!seats['m'+o[i].slice(2)])||(o[i].startsWith('r')&&N.F['f'+o[i].slice(1)].hd<=0)))i++;
+  if(i<o.length){N.phase='corner';N.step=o[i]}else startRound(N)}
+function end(N,w,reason){N.phase='end';N.req=null;N.result={w,reason};log(N,w?`VINCE ${nm(N,w)} (${reason})`:`Incontro pari (${reason})`)}
+function ask(N,k,kind,label,bonus,adv,notes,extra){N.phase='roll';N.req={k,kind,label,bonus,adv:!!adv,notes:notes||'',...(extra||{})}}
+
+function beginFace(N){N.cx={int:{},ins:{}};log(N,'Faccia a faccia!');askIntim(N,'f1')}
+function askIntim(N,k){const F=N.F[k];ask(N,k,'intim','Intimidire',num(F.sheet.car)+sb(F,'car'),false)}
+function askIns(N,k){const F=N.F[k],w=N.cx.iw===k;ask(N,k,'ins','Intuizione',num(F.sheet.sag)+sb(F,'sag'),w||F.coachAdv,[w?'ha vinto Intimidire':'',F.coachAdv?'discorso motivazionale':''].filter(Boolean).join(', '))}
+
+function moveBonus(F,m,om){const s=F.sheet;
+  if(m==='jab')return[num(s.atk)+sb(F,'for'),'tiro per colpire'];
+  if(m==='guardia')return[num(s.tsFor)+sb(F,'for'),'TS Forza'];
+  return om==='jab'?[num(s.tsDes)+sb(F,'des'),'TS Destrezza']:[num(s.atl)+sb(F,'des'),'Destrezza (Atletica)']}
+function beginExchange(N,mB){
+  const a=N.first,b=other(a),M={[a]:N.pending.move,[b]:mB};
+  for(const k of[a,b]){const F=N.F[k];if((M[k]==='jab'||M[k]==='finta')&&F.lastWin===M[k])F.pred++;else F.pred=0}
+  const inf={};
+  for(const k of[a,b]){const F=N.F[k],O=N.F[other(k)],notes=[];let adv=false;
+    if(F.adv){adv=true;notes.push('vantaggio')}
+    if(F.streak.n>=2&&((F.streak.m==='jab'&&M[k]==='finta')||(F.streak.m==='finta'&&M[k]==='jab'))){adv=true;notes.push('spiazzamento')}
+    let[bo,lab]=moveBonus(F,M[k],M[other(k)]);if(O.pred>0){bo+=O.pred;notes.push(`prevedibilità avversario +${O.pred}`)}
+    inf[k]={adv,bo,lab,notes:notes.join(', ')}}
+  N.cx={M,inf,tot:{}};askMove(N,a);
+}
+function askMove(N,k){const i=N.cx.inf[k];ask(N,k,'move',`${MV[N.cx.M[k]]} · ${i.lab}`,i.bo,i.adv,i.notes)}
+function outcome(N){
+  const a=N.first,b=other(a),{M,tot}=N.cx;
+  N.F[a].adv=false;N.F[b].adv=false;
+  const W=tot[a]>tot[b]?a:b,Lo=other(W),mW=M[W],mL=M[Lo],FW=N.F[W],FL=N.F[Lo];
+  log(N,`Scambio ${N.exch}: ${nm(N,a)} ${MV[M[a]]} (${tot[a]}) contro ${nm(N,b)} ${MV[M[b]]} (${tot[b]}). Vince ${nm(N,W)}.`);
+  N.exWins[W]++;N.totEx[W]++;
+  if(mW==='jab'||mW==='finta'){FW.streak=FW.streak.m===mW?{m:mW,n:FW.streak.n+1}:{m:mW,n:1};FW.lastWin=mW}else{FW.streak={m:null,n:0};FW.lastWin=null}
+  FL.streak={m:null,n:0};FL.lastWin=null;FL.pred=0;
+  N.fx.push({pose:M});
+  const cls=W==='f1'?'':'blue';
+  if(mW==='jab'&&mL==='finta'){fxBig(N,'JAB A SEGNO!',cls,'combo a danno massimo');damage(N,W,Lo,'max3')}
+  else if(mW==='jab'){fxBig(N,'JAB A SEGNO!',cls,'combo da 3 colpi');damage(N,W,Lo,'combo')}
+  else if(mW==='guardia'&&mL==='jab'){fxBig(N,'PARATO!',cls,nm(N,W)+' incassa un colpo dimezzato');FW.adv=true;damage(N,Lo,W,'half')}
+  else if(mW==='guardia'){fxBig(N,'PARATO!',cls,'nessun danno, poi vantaggio');FW.adv=true;log(N,`${nm(N,W)}: nessun danno, vantaggio nel prossimo scambio.`);nextEx(N)}
+  else{fxBig(N,'PUGNO DA KO!','red',nm(N,W)+' cerca il KO');N.cx.dc=tot[W];damage(N,W,Lo,'crit')}
+}
+function damage(N,att,tgt,mode){
+  N.cx.dmg={att,tgt,mode};
+  const d=num(N.F[att].sheet.die);
+  if(d&&mode!=='max3'){const n=mode==='combo'?3:mode==='crit'?2:1;ask(N,att,'dmg',`Danni: ${n}d${d} ${sgn(N.F[att].sheet.dmg)}`,0,false,'',{n,d});return}
+  applyDamage(N,null);
+}
+function applyDamage(N,rolls){
+  const{att,tgt,mode}=N.cx.dmg,A=N.F[att],s=A.sheet,d=num(s.die),m=num(s.dmg);
+  let amts,label;
+  if(mode==='max3'){amts=[1,2,3].map(()=>(d||1)+m);label='Combo contro Finta (danno massimo)'}
+  else if(mode==='combo'){amts=[0,1,2].map(i=>(d?rolls[i]:1)+m);label='Combo da 3 colpi'}
+  else if(mode==='half'){amts=[Math.floor(((d?rolls[0]:1)+m)/2)];label='Colpo contro Guardia vincente (dimezzato)'}
+  else{amts=[d?rolls[0]+rolls[1]+m:(1+m)*2];label='Pugno da KO, colpo critico';fxBig(N,'COLPO CRITICO!','red',d?`dadi raddoppiati: ${rolls.join(' + ')} ${sgn(m)}`:'totale raddoppiato')}
+  const T=N.F[tgt],dr=drOf(T),parts=amts.map(a=>Math.max(0,a));let tot=0;for(const a of parts)tot+=Math.max(0,a-dr);
+  const from=T.hp;T.hp=Math.max(0,T.hp-tot);
+  const t=`${parts.join(' + ')}${dr?` (riduzione −${dr} a colpo)`:''} = ${tot} danni a ${nm(N,tgt)}`;
+  fxText(N,att,label,t);fxHp(N,tgt,from,T.hp);log(N,`${label}: ${t}. PF ${T.hp}/${T.sheet.pf}`);
+  if(T.hp<=0){fxBig(N,'K.O.!','red',nm(N,tgt)+' finisce i punti ferita');end(N,att,'PF esauriti');return}
+  if(mode==='crit'){const dc=N.cx.dc;ask(N,tgt,'tscos',`TS Costituzione · CD ${dc}`,num(T.sheet.tsCos)-T.falls,false,T.falls?`usura −${T.falls}`:'');return}
+  nextEx(N);
+}
+function nextEx(N){N.pending=null;N.cx=null;N.req=null;if(N.exch<N.cfg.ex){N.exch++;N.phase='declare'}else endRound(N)}
+function endRound(N){
+  const w=N.exWins.f1>N.exWins.f2?'f1':N.exWins.f2>N.exWins.f1?'f2':null;
+  if(w){N.roundWins[w]++;log(N,`Fine ripresa ${N.round}: la vince ${nm(N,w)} (${N.exWins[w]} scambi a ${N.exWins[other(w)]}).`);fxBig(N,`RIPRESA A ${nm(N,w).toUpperCase()}`,w==='f1'?'':'blue',`${N.exWins[w]} scambi a ${N.exWins[other(w)]}`)}
+  else{log(N,`Fine ripresa ${N.round}: ripresa pari (${N.exWins.f1} a ${N.exWins.f2}).`);fxBig(N,'RIPRESA PARI')}
+  for(const k of['f1','f2']){const F=N.F[k];F.buffs=F.buffs.filter(b=>b.perm);F.pred=0;F.lastWin=null}
+  if(N.round>=N.cfg.rounds){
+    const rw=N.roundWins;
+    if(rw.f1!==rw.f2){const w2=rw.f1>rw.f2?'f1':'f2';fxBig(N,`${nm(N,w2).toUpperCase()} VINCE!`,w2==='f1'?'':'blue','ai punti');end(N,w2,`ai punti, ${Math.max(rw.f1,rw.f2)} riprese a ${Math.min(rw.f1,rw.f2)}`)}
+    else{N.phase='vote';N.req=null;log(N,`Riprese in parità (${rw.f1} a ${rw.f2}): decide il pubblico!`)}
+    return}
+  N.step=null;advanceCorner(N);
+}
+function doRoll(){act(N=>{
+  const q=N.req;if(!q)return;N.req=null;
+  if(q.kind==='dmg'){const rolls=[];for(let i=0;i<q.n;i++)rolls.push(R(q.d));fxText(N,q.k,q.label,rolls.map(x=>'d'+q.d+': '+x).join(' · '));applyDamage(N,rolls);return}
+  const r=check(q.adv,q.bonus);fxDice(N,q.k,q.label,r,q.notes);
+  const H={
+    intim(){N.cx.int[q.k]=r.total;if(q.k==='f1')return askIntim(N,'f2');
+      const{f1,f2}=N.cx.int;if(f1===f2){fxBig(N,'PARITÀ!','','si ritira');log(N,`Intimidire pari a ${f1}: si ritira.`);N.cx.int={};return askIntim(N,'f1')}
+      const iw=f1>f2?'f1':'f2';N.cx.iw=iw;log(N,`Intimidire: ${nm(N,'f1')} ${f1}, ${nm(N,'f2')} ${f2}. ${nm(N,iw)} intimidisce l'avversario.`);
+      fxBig(N,'INTIMIDITO!',iw==='f1'?'':'blue',`${nm(N,iw)} avrà vantaggio su Intuizione`);askIns(N,'f1')},
+    ins(){N.cx.ins[q.k]=r.total;if(q.k==='f1')return askIns(N,'f2');
+      const{f1,f2}=N.cx.ins;if(f1===f2){fxBig(N,'PARITÀ!','','si ritira');log(N,`Intuizione pari a ${f1}: si ritira.`);N.cx.ins={};return askIns(N,'f1')}
+      const lo=f1<f2?'f1':'f2';N.first=lo;N.cx=null;N.req=null;log(N,`Intuizione: ${nm(N,'f1')} ${f1}, ${nm(N,'f2')} ${f2}. ${nm(N,lo)} dichiarerà per primo in questa ripresa.`);
+      fxBig(N,'LETTO!',other(lo)==='f1'?'':'blue',`${nm(N,lo)} dichiara per primo`);N.phase='declare'},
+    move(){N.cx.tot[q.k]=r.total;if(q.k===N.first)return askMove(N,other(q.k));
+      const a=N.first,b=other(a);if(N.cx.tot[a]===N.cx.tot[b]){fxBig(N,'PARITÀ!','','si ritira');log(N,`Parità a ${r.total}: si ritira.`);N.cx.tot={};return askMove(N,a)}
+      outcome(N)},
+    tscos(){const T=N.F[q.k],dc=N.cx.dc;
+      if(r.total>=dc){fxBig(N,'IN PIEDI!',q.k==='f1'?'':'blue',`TS ${r.total} contro CD ${dc}`);log(N,`${nm(N,q.k)} resiste (TS ${r.total} contro CD ${dc}) e resta in piedi!`);return nextEx(N)}
+      T.falls++;fxBig(N,'AL TAPPETO!','red',`${nm(N,q.k)} tira i TS contro la morte`);log(N,`${nm(N,q.k)} fallisce il TS (${r.total} contro CD ${dc}) e VA AL TAPPETO!`);
+      N.cx.ds={s:0,f:0};ask(N,q.k,'death','TS contro la morte · CD 10',0,false,'0 successi · 0 fallimenti')},
+    death(){const ds=N.cx.ds,x=r.kept,T=N.F[q.k];
+      if(x===20)ds.s=3;else if(x===1)ds.f+=2;else if(x>=10)ds.s++;else ds.f++;
+      const st=`${Math.min(ds.s,3)} successi · ${Math.min(ds.f,3)} fallimenti`;
+      if(ds.s>=3){const from=T.hp;if(T.hp<=0)T.hp=1;fxHp(N,q.k,from,T.hp);fxBig(N,'SI RIALZA!',q.k==='f1'?'':'blue',x===20?'20 naturale!':st);log(N,`${nm(N,q.k)} si rialza e riprende! (cadute: ${T.falls})`);return nextEx(N)}
+      if(ds.f>=3){fxBig(N,'K.O.!','red',`${nm(N,q.k)} non si rialza`);log(N,`TS contro la morte di ${nm(N,q.k)}: 3 fallimenti.`);end(N,other(q.k),'KO');return}
+      fxBig(N,x>=10?'SUCCESSO':'FALLIMENTO',x>=10?'':'red',x===1?'1 naturale: 2 fallimenti · '+st:st);
+      ask(N,q.k,'death','TS contro la morte · CD 10',0,false,st)}
+  };
+  H[q.kind]();
+})}
+
+/* ---------- actions ---------- */
+function startMatch(){act(N=>{
+  N.mid=rid();N.F={f1:initF(N.sheets.f1),f2:initF(N.sheets.f2)};N.round=0;N.roundWins={f1:0,f2:0};N.totEx={f1:0,f2:0};N.result=null;
+  N.log=[`DING DING! ${nm(N,'f1')} contro ${nm(N,'f2')}, ${N.cfg.rounds} riprese da ${N.cfg.ex} scambi.`];fxBig(N,'ALL\'ARENA!','',`${nm(N,'f1')} contro ${nm(N,'f2')}`);startRound(N)})}
+function medic(seat,kind,stat,val,perm){act(N=>{const k=corner(seat),F=N.F[k];
+  if(kind==='none')log(N,`Il medico di ${nm(N,k)} non lancia incantesimi.`);
+  else if(kind==='cura'){const h=Math.max(0,val),from=F.hp;F.hp=Math.min(F.sheet.pf,F.hp+h);fxBig(N,'CURA!','',`${nm(N,k)} recupera ${F.hp-from} PF`);fxHp(N,k,from,F.hp);log(N,`Il medico ripristina ${h} PF a ${nm(N,k)} (PF ${F.hp}/${F.sheet.pf}).`)}
+  else if(kind==='stat'){F.buffs.push({kind:'stat',stat,val,perm});fxBig(N,'BENEDETTO!','',`${STATS[stat]} ${sgn(val)}`);log(N,`Il medico dà ${sgn(val)} a ${STATS[stat]} di ${nm(N,k)} (${perm?'tutto l\'incontro':'solo questa ripresa'}).`)}
+  else{F.buffs.push({kind:'dr',val,perm});fxBig(N,'PELLE DI PIETRA!','',`riduzione danni ${val}`);log(N,`Il medico dà riduzione danni ${val} a ${nm(N,k)} (${perm?'tutto l\'incontro':'solo questa ripresa'}).`)}
+  advancePre(N)})}
+function coach(seat,ok){act(N=>{const k=corner(seat);N.F[k].coachAdv=!!ok;if(ok)fxBig(N,'CORAGGIO!','',`${nm(N,k)} ha vantaggio su Intuizione`);log(N,ok?`Discorso motivazionale riuscito: ${nm(N,k)} avrà vantaggio su Intuizione.`:`L'allenatore di ${nm(N,k)} non ottiene effetti.`);advancePre(N)})}
+function skipStep(){act(N=>{log(N,'Turno saltato.');if(N.phase==='pre')advancePre(N);else advanceCorner(N)})}
+function declare(m){act(N=>{N.pending={move:m};N.phase='respond';log(N,`${nm(N,N.first)} dichiara ${MV[m]}.`)})}
+function respond(m){act(N=>{log(N,`${nm(N,other(N.first))} risponde ${MV[m]}.`);fxBig(N,`${MV[N.pending.move]} contro ${MV[m]}`);beginExchange(N,m)})}
+function recover(seat){act(N=>{const k='f'+seat.slice(1),F=N.F[k],s=F.sheet,d=num(s.hdDie,8),x=R(d),mc=modCos(s),h=Math.max(0,x+mc),from=F.hp;
+  F.hd--;F.hp=Math.min(s.pf,F.hp+h);fxText(N,k,'Recupero · 1 Dado Vita',`d${d}: ${x} ${sgn(mc)} COS = ${h} PF`);fxHp(N,k,from,F.hp);
+  log(N,`${nm(N,k)} spende 1 Dado Vita e recupera ${h} PF (PF ${F.hp}/${s.pf}, dadi vita rimasti ${F.hd}).`);advanceCorner(N)})}
+function cutman(seat,bonus){act(N=>{const k='f'+seat.slice(2),F=N.F[k],dc=num(F.sheet.cos,10),r=check(false,bonus);
+  N.fx.push({k,who:seatName('m'+seat.slice(2)),label:`Cut man · Saggezza (Medicina) · CD ${dc}`,dice:r.dice,kept:r.kept,adv:false,bonus,total:r.total,note:''});
+  if(r.total>=dc){const h=R(6),from=F.hp;F.hp=Math.min(F.sheet.pf,F.hp+h);fxText(N,k,'Cut man riuscito',`1d6 = ${h} PF`);fxHp(N,k,from,F.hp);log(N,`Cut man riuscito su ${nm(N,k)}: +${h} PF.`)}
+  else{fxBig(N,'TAGLIO APERTO','red','cut man fallito');log(N,`Cut man fallito su ${nm(N,k)} (${r.total} contro CD ${dc}).`)}
+  advanceCorner(N)})}
+function abandon(k){act(N=>{log(N,`${nm(N,k)} getta la spugna.`);fxBig(N,'SPUGNA!','red',`${nm(N,k)} abbandona`);end(N,other(k),'abbandono, KO tecnico')})}
+async function vote(pick){if(demo){votes[uid]={pick,mid:S.mid};cmdKey='';render();return}if(!uid)return;try{await db.doc('votes/'+uid).set({pick,mid:S.mid,t:Date.now()})}catch(e){toast('Voto non salvato: '+(e?.code||e))}}
+function closeVote(){act(N=>{const c=tally(N);if(c.f1===c.f2){fxBig(N,'PAREGGIO');end(N,null,`voto del pubblico ${c.f1} a ${c.f2}`)}else{const w=c.f1>c.f2?'f1':'f2';fxBig(N,`${nm(N,w).toUpperCase()} VINCE!`,w==='f1'?'':'blue','per acclamazione');end(N,w,`voto del pubblico, ${c[w]} a ${c[other(w)]}`)}})}
+function tally(N){const c={f1:0,f2:0};for(const v of Object.values(votes))if(v.mid===N.mid&&c[v.pick]!==undefined)c[v.pick]++;return c}
+function newMatch(){const N=fresh({cfg:S?.cfg,sheets:S?.sheets});N.log=['Nuovo incontro: i combattenti si preparano.'];save(N)}
+async function claim(seat){
+  if(!uid||canWrite===false)return toast('Per giocare serve l\'invito come Editor: chiedilo a chi ha creato l\'arena (menu Condividi, con la tua email).');
+  if(!myName())return toast('Scrivi prima il tuo nome.'),$('myname').focus();
+  if(mySeat())return toast('Hai già un posto: lascialo prima.');
+  if(full())return;
+  const ref=db.doc('seats/'+seat);
+  try{const l=await ref.acquire({holder:uid,ttlMs:4000});if(!l.acquired)return toast('Posto appena preso da qualcun altro.');
+    const s=await ref.get();if(s.exists&&s.data()?.uid&&s.data().uid!==uid)return toast('Posto occupato.');
+    await ref.set({uid,name:myName(),t:Date.now()});seats[seat]={uid,name:myName()};render();
+  }catch(e){toast('Impossibile prendere il posto: '+(e?.code||e))}
+}
+async function leave(seat){try{await db.doc('seats/'+seat).set({uid:null,name:null,t:Date.now()});delete seats[seat];
+  if(S?.phase==='lobby'&&(seat==='f1'||seat==='f2'))await lobbyPatch({ready:{[seat]:false},sheets:{[seat]:null}});render()}catch(e){toast('Errore: '+(e?.code||e))}}
+async function resetArena(){for(const[k]of SEATS){try{await db.doc('seats/'+k).set({uid:null,name:null,t:Date.now()})}catch{}}seats={};const N=fresh();N.log=['Arena azzerata.'];save(N)}
+
+/* ---------- sheets ---------- */
+const FIELDS=[['nome','Nome del pugile','text'],['pf','PF totali','n'],['car','Carisma (Intimidire)','n'],['sag','Saggezza (Intuizione)','n'],['atk','Forza: tiro per colpire senz\'armi (FOR + competenza)','n'],['atl','Destrezza (Atletica)','n'],['tsFor','TS Forza (Guardia)','n'],['tsDes','TS Destrezza (Finta contro Jab)','n'],['tsCos','TS Costituzione','n'],['cos','Punteggio di Costituzione','n'],['dmg','Modificatore al danno (FOR, o DES se Monaco)','n'],['die','Dado Arti Marziali (solo Monaco)','die'],['hdDie','Dado Vita','hd'],['hdN','Dadi Vita disponibili','n']];
+function readSheet(){const s={};for(const[k,,t]of FIELDS){const v=$('s_'+k).value;s[k]=t==='text'?v.trim().slice(0,24):num(v,k==='cos'?10:0)}s.monk=$('s_monk').checked;if(!s.monk)s.die=0;return s}
+function sheetOk(s){return s&&s.nome&&s.pf>0}
+async function saveSheet(){if(!uid)return;const s=readSheet();if(!sheetOk(s))return toast('Servono almeno nome e PF totali.');
+  const id=($('s_pick').value.startsWith('p:')?'':$('s_pick').value)||rid();try{await db.collection('data/users/'+uid).doc(id).set({...s,t:Date.now()});toast('Scheda salvata nella tua raccolta.');await loadSheets(id)}catch(e){toast('Scheda non salvata: '+(e?.code||e))}}
+async function delSheet(){const id=$('s_pick').value;if(!id)return;if(id.startsWith('p:'))return toast('Le schede pronte non si eliminano da qui.');try{await db.collection('data/users/'+uid).doc(id).delete();await loadSheets('')}catch(e){toast('Errore: '+(e?.code||e))}}
+async function loadSheets(sel){if(!uid||!db)return;try{const q=await db.collection('data/users/'+uid).get();sheets=q.docs.map(d=>({id:d.id,...d.data()}));fillPick(sel)}catch{}}
+function fillPick(sel){const p=$('s_pick');if(!p)return;const cur=sel!==undefined?sel:p.value;p.innerHTML='<option value="">— nuova scheda —</option>'+(presets.length?'<optgroup label="Schede pronte">'+presets.map(s=>`<option value="p:${esc(s.id)}">${esc(s.nome)}</option>`).join('')+'</optgroup>':'')+(sheets.length?'<optgroup label="Le mie schede">'+sheets.map(s=>`<option value="${esc(s.id)}">${esc(s.nome)}</option>`).join('')+'</optgroup>':'');p.value=cur||''}
+const findSheet=v=>v.startsWith('p:')?presets.find(x=>x.id===v.slice(2)):sheets.find(x=>x.id===v);
+function putSheet(s){for(const[k]of FIELDS){const e=$('s_'+k);if(e)e.value=s?.[k]??(k==='cos'?10:k==='hdDie'?8:k==='die'?6:'')}$('s_monk').checked=!!s?.monk;$('s_die').disabled=!s?.monk}
+function useSheet(){const me=mySeat(),s=readSheet();if(!sheetOk(s))return toast('Servono almeno nome e PF totali.');editSheet=false;cmdKey='';lobbyPatch({sheets:{[me]:s},ready:{[me]:false}});toast('Scheda pronta per l\'incontro.')}
+
+/* ---------- render ---------- */
+function full(){if(mySeat())return false;const ps=peers.filter(p=>p.t).sort((a,b)=>a.t-b.t);const i=ps.findIndex(p=>p.me);return i>=10}
+function render(){
+  $('full').style.display=full()?'grid':'none';
+  queueFx();renderSeats();renderArena();renderLog();renderCmd();renderAdm();botTick();
+}
+function renderSeats(){
+  const me=mySeat();
+  $('seats').innerHTML=SEATS.map(([k,l])=>{const s=seats[k],mine=s?.uid===uid;
+    const btn=demo?'':mine?`<button class="small" data-leave="${k}">Lascia</button>`:s?'':`<button class="small" data-claim="${k}" ${me?'disabled':''}>Siediti</button>`;
+    return `<div class="seat"><div><div class="r ${k.endsWith('1')?'c1':'c2'}">${esc(l.toUpperCase())}</div><div class="n">${s?esc(s.name)+(mine?' (tu)':''):'<span class="note">libero</span>'}</div></div>${btn}</div>`}).join('');
+  const n=peers.length,seated=Object.keys(seats).length;
+  $('aud').textContent=demo?'Demo: il PC occupa gli altri posti.':n?`Nell'arena: ${n}/10 persone · spettatori: ${Math.max(0,n-seated)}`:'Chi non prende un posto guarda come spettatore.';
+}
+function hpBox(k){
+  const N=S,F=N?.F?.[k],sh=F?.sheet||N?.sheets?.[k];
+  if(!sh)return `<div class="nm"><span>${k==='f1'?'Angolo rosso':'Angolo blu'}</span></div><div class="st note">in attesa del combattente</div>`;
+  const hp=F?(hpView[k]??F.hp):sh.pf,mx=sh.pf,p=Math.max(0,Math.min(100,hp/mx*100));
+  const tags=[];
+  if(F){for(const b of F.buffs)tags.push(`<span class="tag b">${b.kind==='dr'?'RD '+b.val:esc(b.stat.toUpperCase())+' '+sgn(b.val)}${b.perm?'∞':''}</span>`);
+    if(F.coachAdv)tags.push('<span class="tag g">INTUIZ. VANT.</span>');if(F.adv)tags.push('<span class="tag g">VANTAGGIO</span>');if(F.pred)tags.push(`<span class="tag">PREVED. ${F.pred}</span>`);
+    if(F.falls)tags.push(`<span class="tag">CADUTE ${F.falls}</span>`)}
+  const rw=N.roundWins?.[k]||0,ew=N.exWins?.[k]||0;
+  return `<div class="nm"><span class="${k==='f1'?'c1':'c2'}">${esc(sh.nome)}</span><span>${'★'.repeat(rw)}</span></div>
+  <div class="bar"><i class="${p<25?'low':p<55?'mid':''}" style="width:${p}%"></i></div>
+  <div class="st"><span>PF ${hp}/${mx}</span>${F?`<span>scambi ${ew}</span><span>DV ${F.hd}</span>`:''}</div><div>${tags.join('')}</div>`;
+}
+function renderHp(){for(const[i,k]of[[1,'f1'],[2,'f2']])$('hp'+i).innerHTML=hpBox(k)}
+function poseOf(k){if(poseView)return poseView[k]||'idle';const N=S;if(!N)return'idle';
+  if(N.phase==='roll'&&N.cx?.M)return N.cx.M[k];if(N.phase==='respond'&&k===N.first)return N.pending?.move||'idle';return'idle'}
+function renderFighters(){for(const[i,k]of[[1,'f1'],[2,'f2']]){const e=$('fx'+i),pose=poseOf(k);if(e.dataset.pose!==pose){e.innerHTML=sprite(k,pose)+'<div class="lbl"></div>';e.dataset.pose=pose;e.querySelector('.lbl').textContent=seats[k]?.name||''}}}
+function renderArena(){
+  renderHp();
+  for(const[i,k]of[[1,'f1'],[2,'f2']]){
+    const e=$('fx'+i),sh=S?.F?.[k]?.sheet||S?.sheets?.[k];
+    const pose=poseOf(k);if(e.dataset.pose!==pose){e.innerHTML=sprite(k,pose)+'<div class="lbl"></div>';e.dataset.pose=pose}
+    e.classList.toggle('empty-f',!sh&&!seats[k]);
+    e.querySelector('.lbl').textContent=seats[k]?.name||'';
+    const downNow=(S?.phase==='end'&&S.result?.w===other(k)&&/KO|PF/.test(S.result.reason))||(S?.req?.kind==='death'&&S.req.k===k);
+    e.classList.toggle('down',!!downNow)}
+  let b='';const N=S;
+  if(!N)b='';else if(N.phase==='lobby')b=seats.f1&&seats.f2?'Preparazione':'Cercasi sfidanti';
+  else if(N.phase==='end')b=N.result?.w?`${esc(nm(N,N.result.w))} vince!`:'Pareggio';
+  else if(N.phase==='vote')b='Decide il pubblico';
+  else if(N.phase==='respond')b=`${esc(nm(N,N.first))}: ${MV[N.pending?.move]}`;
+  $('banner').innerHTML=dRun?'':b;
+  $('hud').innerHTML=(demo?'<span style="color:#a9cff0">MODALITÀ DEMO</span><br>':'')+(N&&N.F&&N.phase!=='lobby'?`RIPRESA ${N.round}/${N.cfg.rounds} · SCAMBIO ${Math.min(N.exch,N.cfg.ex)}/${N.cfg.ex}<br>RIPRESE VINTE ${N.roundWins.f1} – ${N.roundWins.f2}`:'ARENA APERTA');
+}
+function renderLog(){const L=(S?.log||[]).slice().reverse();$('log').innerHTML=L.length?L.map(t=>`<div>${esc(t)}</div>`).join(''):'<div class="note">Nessun colpo ancora.</div>'}
+function renderCmd(){
+  const N=S,me=mySeat(),el=$('cmd');
+  if(!db&&!demo){el.innerHTML='<p>Arena non raggiungibile: ricarica la pagina.</p>';cmdKey='nodb';return}
+  if(!N){el.innerHTML='<p>Apertura dell\'arena…</p>';cmdKey='';return}
+  const key=[N.phase,N.step,N.round,N.exch,N.pending?.move,me,!!N.sheets?.[me],editSheet,!!demo,Object.keys(realSeats).length===1,N.req?.kind,N.req?.k,N.req?.notes,N.rev*(['lobby','pre','corner'].includes(N.phase)?0:1)].join('|');
+  if(key===cmdKey){updLobby();return}cmdKey=key;
+  const fighting=['f1','f2'].includes(me)&&!['lobby','end','vote'].includes(N.phase);
+  const quit=fighting?`<hr><div class="row"><button class="small" id="quit">Getta la spugna</button><span class="note">Abbandono: l'avversario vince per KO tecnico.</span></div>`:'';
+  const cc=k=>k==='f1'?'c1':'c2';
+  let h='';
+  if(N.phase==='lobby'){h=lobbyHTML(me)}
+  else if(N.phase==='pre'){const st=N.step,k=corner(st),isMed=st[0]==='m';
+    if(me===st){h=isMed?`<p class="who ${cc(k)}">Medico di ${esc(nm(N,k))} · inizio ripresa ${N.round}</p><p>Scegli l'incantesimo (la riuscita si decide fuori dal sito).</p>
+      <div class="form"><label>Effetto<select id="mk"><option value="cura">Ripristina PF</option><option value="stat">Bonus a una caratteristica</option><option value="dr">Riduzione danni</option></select></label>
+      <label>Caratteristica<select id="ms">${Object.entries(STATS).map(([a,b])=>`<option value="${a}">${b}</option>`).join('')}</select></label>
+      <label>Valore<input id="mv" type="number" inputmode="numeric" value="2"></label>
+      <label class="chk"><input id="mp" type="checkbox"> Vale per tutto l'incontro (altrimenti solo questa ripresa)</label></div>
+      <div class="row"><button class="go" id="mok">Lancia incantesimo</button><button id="mno">Nessun incantesimo</button></div>`
+      :`<p class="who ${cc(k)}">Allenatore di ${esc(nm(N,k))} · inizio ripresa ${N.round}</p><label class="chk"><input id="co" type="checkbox"> Discorso motivazionale riuscito (vantaggio su Intuizione)</label><div class="row" style="margin-top:10px"><button class="go" id="cok">Conferma</button></div>`}
+    else h=`<p class="who ${cc(k)}">Inizio ripresa ${N.round}</p><p>${isMed?'Il medico':'L\'allenatore'} di ${esc(nm(N,k))} (${esc(seatName(st))}) sta preparando l'angolo…</p>${me===k?'<button class="small" id="skip">Salta (assente)</button>':''}`}
+  else if(N.phase==='roll'){const q=N.req,k=q.k,mine=me===k;
+    const ctx=N.cx?.M?`<p>${esc(nm(N,N.first))} <b>${MV[N.cx.M[N.first]]}</b> contro ${esc(nm(N,other(N.first)))} <b>${MV[N.cx.M[other(N.first)]]}</b></p>`:'';
+    const det=q.kind==='dmg'?'':`d20 ${sgn(q.bonus)}${q.adv?' · con vantaggio':''}${q.notes?' · '+esc(q.notes):''}`;
+    h=`<p class="rlab" style="text-align:start">${esc(q.label)}</p><p class="rwho ${cc(k)}" style="text-align:start">tira ${esc(nm(N,k))}</p>${ctx}<p>${mine?'Tocca a te tirare.':`Tocca a ${esc(nm(N,k))} tirare…`} <span class="note">${det}</span></p>`+(mine?`<button class="roll ${k==='f1'?'red':'blue'}" id="roll">${d20svg(20,k)}${q.kind==='dmg'?'Tira i danni':'Tira il D20'}</button>`:'')}
+  else if(N.phase==='declare'){const f=N.first;h=`<p class="who ${cc(f)}">Scambio ${N.exch} di ${N.cfg.ex} · dichiara ${esc(nm(N,f))}</p>`+(me===f?`<p>Scegli la tua mossa. L'avversario la vedrà prima di rispondere.</p>${moves()}`:`<p>${esc(nm(N,f))} sta scegliendo la mossa…</p>`)}
+  else if(N.phase==='respond'){const f=other(N.first);h=`<p class="who ${cc(f)}">Scambio ${N.exch} di ${N.cfg.ex} · risponde ${esc(nm(N,f))}</p><p>${esc(nm(N,N.first))} ha dichiarato <b>${MV[N.pending.move]}</b>.</p>`+(me===f?moves():`<p>${esc(nm(N,f))} sta scegliendo come rispondere…</p>`)}
+  else if(N.phase==='corner'){const st=N.step,isR=st[0]==='r',k=isR?'f'+st.slice(1):'f'+st.slice(2),F=N.F[k];
+    const owner=isR?k:'m'+st.slice(2);
+    if(me===owner)h=isR?`<p class="who ${cc(k)}">All'angolo · recupero</p><p>Puoi spendere 1 Dado Vita (d${num(F.sheet.hdDie,8)} ${sgn(modCos(F.sheet))} COS). Ne hai ${F.hd}.</p><div class="row"><button class="go" id="rec">Spendi 1 Dado Vita</button><button id="skip">Non spendere</button></div>`
+      :`<p class="who ${cc(k)}">All'angolo · cut man su ${esc(nm(N,k))}</p><p>Saggezza (Medicina) contro CD ${num(F.sheet.cos,10)} (punteggio di COS del pugile). Se riesce, +1d6 PF.</p><div class="form"><label>Il tuo bonus di Saggezza (Medicina)<input id="med" type="number" inputmode="numeric" value="0"></label></div><div class="row"><button class="go" id="cut">Tira Medicina</button><button id="skip">Salta</button></div>`;
+    else h=`<p class="who ${cc(k)}">All'angolo · fine ripresa ${N.round}</p><p>${isR?esc(nm(N,k))+' decide se spendere un Dado Vita':'Il medico di '+esc(nm(N,k))+' fa il cut man'}…</p>${!isR&&me===k?'<button class="small" id="skip">Salta (assente)</button>':''}`}
+  else if(N.phase==='vote'){const c=tally(N),mine=votes[uid]?.mid===N.mid?votes[uid].pick:null,can=!['f1','f2'].includes(me);
+    h=`<p class="who">Verdetto del pubblico</p><p>Riprese in parità. Gli spettatori votano chi ha vinto.</p><div class="row">${can?`<button class="red" id="v1">${esc(nm(N,'f1'))}${mine==='f1'?' ✓':''}</button><button class="blue" id="v2">${esc(nm(N,'f2'))}${mine==='f2'?' ✓':''}</button>`:'<span class="note">I combattenti non votano.</span>'}</div><p style="margin-top:10px">Voti: ${esc(nm(N,'f1'))} ${c.f1} · ${esc(nm(N,'f2'))} ${c.f2}</p><button class="small" id="vclose">Chiudi la votazione</button>`;cmdKey+='|'+c.f1+'|'+c.f2+'|'+mine}
+  else if(N.phase==='end'){const w=N.result?.w;h=`<p class="who">Verdetto</p><p class="big ${w?cc(w):''}">${w?esc(nm(N,w))+' vince':'Pareggio'}</p><p>${esc(N.result?.reason||'')} · Riprese vinte ${N.roundWins.f1} – ${N.roundWins.f2} · Scambi vinti ${N.totEx.f1} – ${N.totEx.f2}</p>${demo?'<div class="row"><button class="go" id="demo">Rifai la demo</button><button id="demoexit">Esci dalla demo</button></div>':'<button class="go" id="again">Nuovo incontro</button>'}`}
+  el.innerHTML=h+quit;bindCmd();updLobby();
+}
+function moves(){return `<div class="row"><button class="move red" data-mv="jab">JAB<small>colpisci</small></button><button class="move" data-mv="guardia">GUARDIA<small>incassi e ti prepari</small></button><button class="move blue" data-mv="finta">FINTA<small>cerchi il KO</small></button></div>`}
+const DEMO_OK=false;
+function demoBtn(me){return DEMO_OK&&me&&!demo&&Object.keys(realSeats).length===1?`<hr><p class="note">Sei l'unica persona seduta: puoi provare una demo in cui il PC fa tutti gli altri ruoli.</p><button class="blue" id="demo">Prova la demo</button>`:''}
+function lobbyHTML(me){
+  const top=`<p class="who">Preparazione dell'incontro</p><div id="lstat"></div>`;
+  if(!['f1','f2'].includes(me))return top+demoBtn(me)+`<p class="note">${me?'Sei nello staff: aspetta che i combattenti siano pronti.':'Prendi un posto a destra per combattere o assistere un pugile, altrimenti guarda come spettatore.'}</p>`;
+  const cur=S.sheets[me],cc=me==='f1'?'c1':'c2';
+  const card=cur&&!editSheet?`<hr><p class="who ${cc}">Scheda in uso</p><div class="row" style="justify-content:space-between"><div><b style="font-size:26px">${esc(cur.nome)}</b><br><span class="note">PF ${cur.pf} · CAR ${sgn(cur.car)} · SAG ${sgn(cur.sag)} · colpire ${sgn(cur.atk)} · Atletica ${sgn(cur.atl)} · TS FOR ${sgn(cur.tsFor)} DES ${sgn(cur.tsDes)} COS ${sgn(cur.tsCos)}${cur.monk?' · Monaco d'+cur.die:''}</span></div><button class="small" id="s_edit">Cambia scheda</button></div>`:null;
+  return top+(card??`<hr><p class="who ${cc}">La tua scheda</p>
+  <div class="row"><label style="flex:1 1 220px">Schede salvate<select id="s_pick"></select></label><button class="small" id="s_del">Elimina</button></div>
+  <div class="form">${FIELDS.map(([k,l,t])=>`<label>${l}${t==='text'?`<input id="s_${k}" maxlength="24">`:t==='die'?`<select id="s_${k}"><option value="4">d4</option><option value="6">d6</option><option value="8">d8</option><option value="10">d10</option><option value="12">d12</option></select>`:t==='hd'?`<select id="s_${k}"><option value="6">d6</option><option value="8">d8</option><option value="10">d10</option><option value="12">d12</option></select>`:`<input id="s_${k}" type="number" inputmode="numeric">`}</label>`).join('')}
+  <label class="chk"><input id="s_monk" type="checkbox"> Monaco (dado Arti Marziali + DES)</label></div>
+  <p class="note">Senza Monaco il colpo base fa 1 + modificatore. Il modificatore di COS per il recupero si ricava dal punteggio.</p>
+  <div class="row"><button id="s_save">Salva nella mia raccolta</button><button class="go" id="s_use">Usa per l'incontro</button></div>`)+`
+  <hr><p class="who">Regole del match</p><div class="form"><label>Riprese massime<input id="cf_r" type="number" min="1" max="20" inputmode="numeric"></label><label>Scambi per ripresa<input id="cf_e" type="number" min="1" max="20" inputmode="numeric"></label></div>
+  <div class="row"><button id="rdy"></button><button class="go" id="start">Suona la campana!</button></div>`+demoBtn(me);
+}
+function updLobby(){
+  const N=S;if(!N||N.phase!=='lobby')return;const me=mySeat();
+  const st=k=>`${k==='f1'?'Rosso':'Blu'}: ${seats[k]?esc(seats[k].name):'posto libero'} · ${N.sheets[k]?'scheda '+esc(N.sheets[k].nome):'scheda mancante'} · ${N.ready[k]?'PRONTO':'non pronto'}`;
+  const ls=$('lstat');if(ls)ls.innerHTML=`<p>${st('f1')}<br>${st('f2')}<br>${N.cfg.rounds} riprese, ${N.cfg.ex} scambi per ripresa.</p>`;
+  for(const[id,v]of[['cf_r',N.cfg.rounds],['cf_e',N.cfg.ex]]){const e=$(id);if(e&&document.activeElement!==e)e.value=v}
+  const r=$('rdy');if(r){r.textContent=N.ready[me]?'Non sono pronto':'Sono pronto';r.disabled=!N.sheets[me]}
+  const s=$('start');if(s)s.disabled=!(seats.f1&&seats.f2&&N.sheets.f1&&N.sheets.f2&&N.ready.f1&&N.ready.f2);
+}
+function bindCmd(){
+  const on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+  document.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>S.phase==='declare'?declare(b.dataset.mv):respond(b.dataset.mv));
+  on('roll',doRoll);on('skip',skipStep);on('again',newMatch);on('vclose',closeVote);on('v1',()=>vote('f1'));on('v2',()=>vote('f2'));
+  on('mok',()=>medic(S.step,$('mk').value,$('ms').value,num($('mv').value),$('mp').checked));on('mno',()=>medic(S.step,'none'));
+  const mk=$('mk');if(mk){const f=()=>{$('ms').disabled=mk.value!=='stat';$('mp').disabled=mk.value==='cura'};mk.onchange=f;f()}
+  on('cok',()=>coach(S.step,$('co').checked));on('rec',()=>recover(S.step));on('cut',()=>cutman(S.step,num($('med').value)));
+  const q=$('quit');if(q)q.onclick=()=>{if(q.dataset.sure){abandon(mySeat())}else{q.dataset.sure=1;q.textContent='Confermi? Tocca ancora';setTimeout(()=>{if(q.isConnected){delete q.dataset.sure;q.textContent='Getta la spugna'}},4000)}};
+  on('s_edit',()=>{editSheet=true;cmdKey='';render()});on('demo',startDemo);on('demoexit',stopDemo);
+  if(['f1','f2'].includes(mySeat())&&S.phase==='lobby'){const me=mySeat();on('rdy',()=>lobbyPatch({ready:{[me]:!S.ready[me]}}));on('start',startMatch);
+    for(const[id,key]of[['cf_r','rounds'],['cf_e','ex']]){const e=$(id);if(e)e.onchange=()=>{const v=Math.max(1,Math.min(20,num(e.value,3)));lobbyPatch({cfg:{...S.cfg,[key]:v},ready:{f1:false,f2:false}})}}}
+  if($('s_pick')){fillPick('');const me=mySeat();putSheet(S.sheets[me]||null);
+    $('s_pick').onchange=()=>{putSheet(findSheet($('s_pick').value)||null)};
+    $('s_monk').onchange=()=>$('s_die').disabled=!$('s_monk').checked;
+    on('s_save',saveSheet);on('s_del',delSheet);on('s_use',useSheet);
+  }
+}
+function renderAdm(){
+  if(demo){$('adm').innerHTML=`<h2>Demo</h2><p class="note">Il PC gioca tutti gli altri ruoli con caratteristiche a 10 e tira i loro dadi. Tu tiri i tuoi. Niente viene salvato.</p><button class="small" id="demoexit2">Esci dalla demo</button>`;$('demoexit2').onclick=stopDemo;return}
+  const ph=S?.phase;
+  $('adm').innerHTML=`<h2>Arena</h2><p class="note">Ogni giocatore tira i propri dadi. Le schede salvate restano visibili solo a te.</p><div class="row"><button class="small" id="rst">Azzera arena</button>${ph&&ph!=='lobby'&&ph!=='end'?'<button class="small" id="nm">Annulla incontro</button>':''}</div>`;
+  const conf=(id,f)=>{const b=$(id);if(b)b.onclick=()=>{if(b.dataset.s)f();else{b.dataset.s=1;b.textContent='Sicuro? Tocca ancora'}}};
+  conf('rst',resetArena);conf('nm',newMatch);
+}
+
+/* ---------- demo ---------- */
+const STD={pf:12,car:0,sag:0,atk:0,atl:0,tsFor:0,tsDes:0,tsCos:0,cos:10,dmg:0,die:0,monk:false,hdDie:8,hdN:2};
+function startDemo(){
+  const me=mySeat();if(!me)return;
+  if(!demo){realS=S;realExists=exists}
+  demo={seat:me};editSheet=false;
+  const names={f1:'Pugno Rosso',f2:'Pugno Blu',m1:'PC Medico',m2:'PC Medico',c1:'PC Coach',c2:'PC Coach'};
+  seats={};for(const[k]of SEATS)seats[k]=k===me?{uid,name:myName()||'Tu'}:{uid:'bot',name:names[k]};
+  const sh={f1:{...STD,nome:'Pugno Rosso'},f2:{...STD,nome:'Pugno Blu'}};
+  if(['f1','f2'].includes(me)&&realS?.sheets?.[me])sh[me]=realS.sheets[me];
+  votes={};seenRoll=null;cmdKey='';hpView={};
+  S=fresh({cfg:{rounds:2,ex:3},sheets:sh});S.ready={f1:true,f2:true};
+  startMatch();
+}
+function stopDemo(){demo=null;clearTimeout(botT);seats=realSeats;S=realS||fresh();exists=realExists;votes={};seenRoll=undefined;cmdKey='';hpView={};render()}
+const pick=a=>a[R(a.length)-1];
+function botTick(){
+  clearTimeout(botT);if(!demo||!S||dRun||busy)return;
+  const N=S,me=demo.seat,mine=s=>s===me;
+  let f=null;
+  if(N.phase==='pre'&&!mine(N.step))f=N.step[0]==='m'?()=>{const k=pick(['cura','stat','dr']);medic(N.step,k,pick(Object.keys(STATS)),k==='cura'?R(6):2,R(2)===1)}:()=>coach(N.step,R(2)===1);
+  else if(N.phase==='roll'&&!mine(N.req.k))f=doRoll;
+  else if(N.phase==='declare'&&!mine(N.first))f=()=>declare(pick(['jab','guardia','finta']));
+  else if(N.phase==='respond'&&!mine(other(N.first)))f=()=>respond(pick(['jab','guardia','finta']));
+  else if(N.phase==='corner'){const st=N.step,owner=st[0]==='r'?'f'+st.slice(1):'m'+st.slice(2);if(!mine(owner))f=st[0]==='r'?()=>recover(st):()=>cutman(st,2)}
+  else if(N.phase==='vote')f=()=>{votes.bot={pick:pick(['f1','f2']),mid:N.mid};closeVote()};
+  if(f)botT=setTimeout(()=>{if(demo&&S===N&&!dRun)f()},N.phase==='vote'?4000:900);
+}
+
+/* ---------- effects: dice tray, big text, flying damage ---------- */
+let dq=[],dRun=false,dSkip=false;
+function queueFx(){
+  if(!S)return;const r=S.roll;
+  if(seenRoll===undefined){seenRoll=r?.id||null;return}
+  if(!r||r.id===seenRoll)return;seenRoll=r.id;
+  for(const it of r.items)if(it.hp&&hpView[it.hp]===undefined)hpView[it.hp]=it.from;
+  dq.push(...r.items);if(!dRun)runFx();
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,dSkip?0:ms));
+async function rollAnim(x,head){
+  const c=$('dcard'),team=x.k,two=x.dice.length>1;
+  c.innerHTML=head+`<div class="tray">${x.dice.map(()=>'<div class="psh"></div><div class="pd"></div>').join('')}</div><div class="tot">…</div><div class="hint">tocca per saltare</div>`;
+  const tray=c.querySelector('.tray'),Wt=tray.clientWidth||420,Ht=tray.clientHeight||210,SZ=Math.min(84,Wt/4.5),floor=Ht-SZ-14;
+  const els=[...tray.querySelectorAll('.pd')],shs=[...tray.querySelectorAll('.psh')];
+  const D=x.dice.map((v,i)=>{const fromR=i===1;const vx=(380+Math.random()*220)*(fromR?-1:1);
+    return{x:fromR?Wt-SZ:0,y:-SZ*.6-Math.random()*20,vx,vy:-120-Math.random()*120,a:Math.random()*90,va:vx*2.4,rest:false,face:0,n:R(20),tf:0,sq:0}});
+  const draw=()=>D.forEach((d,i)=>{const sq=d.sq>0?1-d.sq*.22:1;
+    els[i].style.width=els[i].style.height=SZ+'px';
+    els[i].style.transform=`translate(${d.x}px,${d.y+SZ*(1-sq)}px) rotate(${d.a}deg) scale(${1+(1-sq)*.5},${sq})`;
+    const h=Math.max(0,floor-d.y),k=Math.max(.35,1-h/Ht);shs[i].style.width=SZ*.8*k+'px';shs[i].style.transform=`translate(${d.x+SZ*.5-SZ*.4*k}px,${floor+SZ-4}px)`;shs[i].style.opacity=.2+.4*k});
+  const setFace=(d,i)=>{els[i].innerHTML=d20svg(d.n,team,d.face)};
+  D.forEach(setFace);draw();
+  if(!RM&&!dSkip){
+    let last=performance.now(),t=0;
+    await new Promise(done=>{
+      const step=now=>{const dt=Math.min(.033,(now-last)/1000);last=now;t+=dt;
+        let moving=false;
+        D.forEach((d,i)=>{
+          if(d.rest)return;
+          d.vy+=2200*dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.a+=d.va*dt;d.sq=Math.max(0,d.sq-dt*6);
+          if(d.y>=floor){d.y=floor;
+            if(Math.abs(d.vy)>140){d.vy=-d.vy*.52;d.vx*=.78;d.va=d.vx*2.6;d.sq=1;d.face=(d.face+1+R(2))%3;d.n=R(20);setFace(d,i)}
+            else{d.vy=0;d.vx*=Math.pow(.02,dt);d.va=d.vx*2.6}}
+          if(d.x<0){d.x=0;d.vx=Math.abs(d.vx)*.6;d.va=d.vx*2.6}
+          if(d.x>Wt-SZ){d.x=Wt-SZ;d.vx=-Math.abs(d.vx)*.6;d.va=d.vx*2.6}
+          d.tf+=dt;if(d.tf>.09&&d.y<floor){d.tf=0;d.n=R(20);d.face=(d.face+1)%3;setFace(d,i)}
+          if(d.y>=floor&&d.vy===0&&Math.abs(d.vx)<25)d.rest=true;else moving=true});
+        draw();
+        if((moving&&t<2.6)&&!dSkip)requestAnimationFrame(step);else done()};
+      requestAnimationFrame(step)});
+  }
+  // settle on the true numbers, rotated flat
+  if(two&&!D.some(()=>0)){const gap=SZ*.25;if(Math.abs(D[0].x-D[1].x)<SZ+gap){D[0].x=Math.max(0,Wt/2-SZ-gap/2);D[1].x=Math.min(Wt-SZ,Wt/2+gap/2)}}
+  const used=x.dice.indexOf(x.kept);
+  D.forEach((d,i)=>{d.n=x.dice[i];d.face=0;d.y=floor;d.sq=0;d.a=Math.round(d.a/360)*360;setFace(d,i);els[i].style.transition='transform .25s ease-out, opacity .3s';if(two&&i!==used)els[i].style.opacity=.35});
+  draw();
+  c.querySelector('.tot').innerHTML=`${x.kept}${x.bonus?` ${sgn(x.bonus)}`:''} = ${x.total}`+(x.adv?'<div class="txt">con vantaggio</div>':'')+(x.note?`<div class="txt">${esc(x.note)}</div>`:'');
+  await sleep(2900);
+}
+function bigText(x){
+  const l=$('fxl'),e=document.createElement('div');e.className='boom '+(x.cls||'');e.textContent=x.big;
+  if(x.sub){const s=document.createElement('small');s.textContent=x.sub;e.appendChild(s)}
+  l.appendChild(e);$('arena').classList.add('roar');
+  return sleep(3650).then(()=>{e.remove();$('arena').classList.remove('roar')});
+}
+async function flyDamage(x){
+  const ar=$('arena'),l=$('fxl'),k=x.hp,heal=x.to>x.from,n=Math.abs(x.to-x.from);
+  const e=document.createElement('div');e.className='dmgn'+(heal?' heal':'');e.textContent=(heal?'+':'−')+n;l.appendChild(e);
+  const hb=$(k==='f1'?'hp1':'hp2'),bar=hb.querySelector('.bar')||hb,A=ar.getBoundingClientRect(),B=bar.getBoundingClientRect();
+  const tx=B.left+B.width/2-A.left-A.width/2,ty=B.top+B.height/2-A.top-A.height*.48;
+  const f=$(k==='f1'?'fx1':'fx2');if(!heal){f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit')}
+  if(e.animate&&!RM&&!dSkip){
+    const a=e.animate([{transform:'translate(-50%,-50%) scale(.1)',opacity:0},{transform:'translate(-50%,-50%) scale(1.5)',opacity:1,offset:.18},{transform:'translate(-50%,-50%) scale(1.15)',opacity:1,offset:.32},{transform:'translate(-50%,-50%) scale(1.2)',opacity:1,offset:.55},{transform:`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(.25)`,opacity:.9}],{duration:1500,easing:'cubic-bezier(.4,0,.6,1)',fill:'forwards'});
+    await a.finished.catch(()=>{});
+  }else await sleep(600);
+  e.remove();hpView[k]=x.to;renderHp();await sleep(550);
+}
+async function runFx(){
+  dRun=true;dSkip=false;const ov=$('dice'),c=$('dcard');
+  $('banner').innerHTML='';
+  while(dq.length){const x=dq.shift();
+    if(dSkip){if(x.hp)hpView[x.hp]=x.to;if(x.pose)poseView=x.pose;continue}
+    if(x.pose){poseView=x.pose;renderFighters();continue}
+    if(x.big){ov.classList.remove('on');await bigText(x);continue}
+    if(x.hp){ov.classList.remove('on');await flyDamage(x);continue}
+    ov.classList.add('on');
+    const head=`<div class="rlab">${esc(x.label)}</div><div class="rwho ${x.k==='f1'?'c1':x.k==='f2'?'c2':''}">tira ${esc(x.who)}</div>`;
+    if(x.text){c.innerHTML=head+`<div class="txt">${esc(x.text)}</div><div class="hint">tocca per saltare</div>`;await sleep(3700);continue}
+    await rollAnim(x,head)}
+  dq=[];ov.classList.remove('on');$('fxl').innerHTML='';$('arena').classList.remove('roar');dRun=false;hpView={};poseView=null;render();
+}
+$('dice').onclick=()=>{dSkip=true};$('arena').addEventListener('click',()=>{if(dRun)dSkip=true});
+
+/* ---------- name ---------- */
+try{$('myname').value=localStorage.getItem('pug_name')||''}catch{}
+$('myname').oninput=()=>{try{localStorage.setItem('pug_name',myName())}catch{};room?.presence?.({name:myName(),t:joinT})};
+$('seats').onclick=e=>{const c=e.target.closest('[data-claim]'),l=e.target.closest('[data-leave]');if(c)claim(c.dataset.claim);if(l)leave(l.dataset.leave)};
+
+/* ---------- boot ---------- */
+$('scene').innerHTML=scene();
+render();
+(async()=>{
+  const timer=setTimeout(()=>{if(!S)$('cmd').innerHTML='<p>L\'arena non risponde ancora. Controlla la connessione: si aggiornerà da sola.</p>'},10000);
+  try{db=await window.claude?.use?.('db')}catch{db=null}
+  try{user=await window.claude?.use?.('user');uid=user?await user.id():null}catch{uid=null}
+  try{canWrite=user?await user.can('data.write'):false}catch{canWrite=null}
+  if(!uid||canWrite===false)toast('Stai guardando come spettatore: per giocare chiedi l\'invito come Editor.');
+  if(!db){clearTimeout(timer);render();return}
+  matchRef().onSnapshot(s=>{if(demo){if(s.exists){realS=s.data();realExists=true}return}if(s.exists){S=s.data();exists=true;clearTimeout(timer)}else if(!s.metadata.fromCache){S=S&&exists?S:fresh();exists=false;clearTimeout(timer)}render()},e=>{clearTimeout(timer);toast('Arena non raggiungibile: '+(e?.code||''))});
+  db.collection('seats').onSnapshot(q=>{realSeats={};q.docs.forEach(d=>{const v=d.data();if(v?.uid)realSeats[d.id]={uid:v.uid,name:String(v.name||'?').slice(0,24)}});if(!demo)seats=realSeats;render()},()=>{});
+  db.collection('votes').onSnapshot(q=>{if(demo)return;votes={};q.docs.forEach(d=>votes[d.id]=d.data());if(S?.phase==='vote'){cmdKey='';render()}},()=>{});
+  db.collection('presets').onSnapshot(q=>{presets=q.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.nome).sort((a,b)=>String(a.nome).localeCompare(b.nome));fillPick()},()=>{});
+  loadSheets();
+  try{room=await window.claude?.use?.('room');if(room){room.presence({name:myName(),t:joinT});
+    room.onPeers(ps=>{const arr=Array.isArray(ps)?ps:Object.values(ps||{});peers=arr.map(p=>{const st=p.presence||p.state||p.data||p;return{t:num(st?.t,0),me:!!(p.self||p.you||p.isSelf||p.me)}});renderSeats();$('full').style.display=full()?'grid':'none'})}}catch{}
+})();
+}
+</script>
+</body>
+</html>
